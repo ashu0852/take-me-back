@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Take Me Back · Google Maps concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+/* Colours sampled from real Google Maps screenshots (Android, Dec 2026) */
+:root{
+  --teal:#015f61; --teal2:#005154; --fab:#007b8b; --start:#00777f;
+  --tint:#c0ebf4; --tint2:#d2f7ff; --nav:#eff4f7; --ink:#1f1f1f; --muted:#5f6368;
+  --green:#188038; --route:#4a1ff0; --err:#b3261e; --err2:#8c1d18; --land:#d3f2d0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#e9ecef;font-family:'Google Sans',Roboto,Arial,sans-serif;color:var(--ink)}
+body{display:flex;align-items:center;justify-content:center;gap:40px;overflow:hidden}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 500;white-space:nowrap}
+.fill{font-variation-settings:'FILL' 1,'wght' 500}
+html body .screen .ms:not([style]){color:inherit!important}
+html body .screen .lm .ms{color:#e37400!important}
+#wrap{flex:none}
+.phone{width:412px;height:892px;border-radius:44px;background:#111;padding:9px;box-shadow:0 30px 70px rgba(0,0,0,.25)}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--land)}
+#map{position:absolute;inset:0}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{display:none}
+.hide{display:none!important}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer>*{pointer-events:auto}
+
+.sb{position:absolute;top:0;left:0;right:0;height:34px;z-index:50!important;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font-size:14.5px;font-weight:500;z-index:30;pointer-events:none}
+.sb .r{display:flex;gap:5px;align-items:center}.sb .ms{font-size:17px}
+.bat{background:#3c4043;color:#fff;border-radius:9px;font-size:11px;padding:2px 6px;font-weight:700}
+.sb.dim{background:rgba(225,227,224,.92)}
+
+.search{position:absolute;top:46px;left:12px;right:12px;height:52px;background:#fff;border-radius:26px;display:flex;align-items:center;padding:0 6px 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08)}
+.search .t{flex:1;font-size:19px;color:#5f6368;margin-left:12px}
+.search .mic{margin-right:14px;color:#1f1f1f}
+.ava{width:40px;height:40px;border-radius:50%;padding:2px;background:#4285f4}
+.ava img{width:100%;height:100%;border-radius:50%;display:block;border:2px solid #fff}
+.chips{position:absolute;top:108px;left:0;right:0;display:flex;gap:8px;padding:0 12px;overflow:hidden;white-space:nowrap}
+.chip{height:38px;border-radius:19px;background:#fff;display:flex;align-items:center;gap:7px;padding:0 15px 0 12px;font-size:15px;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.16);flex:none;cursor:pointer;border:none;font-family:inherit;color:var(--ink)}
+.chip .ms{font-size:20px}
+.chip.ask{box-shadow:none;border:2px solid #4c8df6}
+.chip.track{background:var(--tint2);box-shadow:0 0 0 2px var(--fab) inset}
+.chip.track .ms{color:var(--fab)}
+.new{background:var(--fab);color:#fff;font-size:10.5px;font-weight:700;border-radius:8px;padding:2px 6px;margin-left:2px;letter-spacing:.3px}
+.rbtn{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--tint);display:flex;align-items:center;justify-content:center;color:#16353a;box-shadow:0 1px 3px rgba(0,0,0,.15);border:none;cursor:pointer}
+.sqbtn{position:absolute;right:16px;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.sqbtn.loc{background:#fff;color:#1a73e8}
+.sqbtn.dir{background:var(--fab);color:#fff}
+.logo{position:absolute;left:14px;font-size:19px;color:#5f6368;font-weight:500;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.sheet{position:absolute;left:0;right:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -1px 6px rgba(0,0,0,.12)}
+.handle{width:36px;height:4px;border-radius:2px;background:#c4c7c5;margin:10px auto 0}
+.navbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--nav);display:flex;justify-content:space-around;padding-top:10px}
+.nb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;color:#444746;font-weight:500;width:100px}
+.nb .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative}
+.nb.on .pill{background:var(--tint)}.nb.on{color:#1f1f1f;font-weight:700}
+.nb.on .ms{color:#00363d}
+.dot{position:absolute;top:3px;right:19px;width:7px;height:7px;border-radius:50%;background:#d93025}
+.gest{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#a8abaf}
+.tip{position:absolute;top:156px;left:12px;right:70px;background:#2f3033;color:#f2f2f2;border-radius:16px;padding:16px 16px 6px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.tip:before{content:'';position:absolute;top:-8px;left:170px;border:8px solid transparent;border-top:0;border-bottom-color:#2f3033}
+.tip h4{font-size:16.5px;font-weight:500;margin-bottom:6px;color:#fff;display:flex;align-items:center;gap:8px}
+.tip p{font-size:14.5px;line-height:1.45;color:#dadce0}
+.tip .acts{display:flex;justify-content:flex-end;gap:4px;margin-top:6px;padding:0}
+.tbtn{background:none;border:none;color:#7fd8e3;font:500 14.5px 'Google Sans';padding:10px 12px;border-radius:20px;cursor:pointer}
+
+.navhead{position:absolute;top:46px;left:8px;right:8px;display:flex;flex-direction:column;align-items:flex-start;z-index:5;pointer-events:none}
+.banner{position:relative;width:100%;background:var(--teal);color:#fff;border-radius:14px;min-height:96px;display:flex;align-items:center;padding:14px 18px 14px 14px;gap:14px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.banner .big{font-size:50px;font-variation-settings:'FILL' 1,'wght' 500;width:54px;text-align:center}
+.banner .d{font-size:28px;font-weight:500;line-height:1.1}
+.banner .s{font-size:20px;font-weight:400;line-height:1.25;margin-top:3px}
+.then{position:relative;margin-top:-14px;background:var(--teal2);color:#fff;border-radius:0 0 14px 14px;padding:24px 16px 10px;font-size:17px;display:flex;align-items:center;gap:8px;z-index:4;max-width:320px;line-height:1.25}
+.then .ms{font-size:22px}
+.off .banner{background:var(--err)}.off .then{background:var(--err2)}
+.cbtn{position:absolute;right:14px;width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);border:none;cursor:pointer;color:#1f1f1f}
+.cbtn .ms{font-size:27px}
+.pillbtn{position:absolute;right:14px;height:58px;border-radius:29px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;box-shadow:0 1px 4px rgba(0,0,0,.25);border:none;cursor:pointer;font:400 16.5px 'Google Sans';color:#3c4043}
+.pillbtn .ms{font-size:28px}
+.speed{position:absolute;left:12px;width:58px;height:58px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);line-height:1}
+.speed b{font-size:22px;font-weight:500}.speed small{font-size:10.5px;font-weight:700;margin-top:2px}
+.recentre{position:absolute;left:12px;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 16px 0 12px;box-shadow:0 1px 4px rgba(0,0,0,.25);border:none;font:500 15px 'Google Sans';color:#0b57d0;cursor:pointer}
+.eta{position:absolute;left:0;right:0;bottom:0;height:112px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -1px 6px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:space-between;padding:0 14px 14px}
+.eta:before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#c4c7c5}
+.eta .mid{text-align:center;flex:1}
+.eta .t{font-size:30px;color:var(--green);font-weight:500;line-height:1.1}
+.eta .m{font-size:18px;color:#5f6368;margin-top:4px}
+.ocirc{width:58px;height:58px;border-radius:50%;border:1.5px solid #c4c7c5;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:#1f1f1f;flex:none}
+.ocirc .ms{font-size:28px}
+.badge{position:absolute;top:-2px;right:-2px;background:#0b57d0;color:#fff;font-size:11px;font-weight:700;border-radius:10px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.tealpill{height:48px;border-radius:24px;background:var(--start);color:#fff;border:none;font:500 16px 'Google Sans';display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;cursor:pointer;flex:none}
+.lightpill{height:48px;border-radius:24px;background:var(--tint2);color:#004f58;border:none;font:500 16px 'Google Sans';display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;cursor:pointer;flex:none}
+.snack{position:absolute;z-index:40;left:12px;right:12px;bottom:176px;background:#313033;color:#f4eff4;border-radius:8px;padding:14px 16px;font-size:14.5px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+
+.dircard{position:absolute;top:44px;left:12px;right:12px;background:#fff;border-radius:22px;box-shadow:0 1px 4px rgba(0,0,0,.18);padding:8px 14px 8px 18px}
+.dircard .row{display:flex;align-items:center;gap:14px;height:44px;font-size:17px}
+.dircard .row+.row{border-top:1px solid #e3e3e3}
+.dircard .b{color:#0b57d0}
+.sheetbig{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -1px 6px rgba(0,0,0,.12);padding-bottom:24px}
+.sh-head{display:flex;align-items:center;padding:12px 18px 4px 22px}
+.sh-head h2{font-size:27px;font-weight:400;flex:1}
+.gcirc{width:42px;height:42px;border-radius:50%;background:#eef0f1;display:flex;align-items:center;justify-content:center;margin-left:10px;border:none;cursor:pointer;color:#1f1f1f}
+.gcirc .ms{font-size:22px}
+.tabs{display:flex;gap:26px;padding:10px 22px 0;border-bottom:1px solid #e3e3e3;font-size:17px;color:#444746}
+.tab{display:flex;align-items:center;gap:7px;padding-bottom:12px;border-bottom:4px solid transparent}
+.tab.on{color:#00687a;border-color:#00798a;font-weight:500}
+.sumline{padding:14px 22px 0;font-size:25px}
+.sumline .g{color:var(--green)}
+.sub{padding:4px 22px 0;font-size:16.5px;color:#444746;line-height:1.45}
+.meta{padding:6px 22px 12px;font-size:15.5px;color:#444746;display:flex;gap:6px;align-items:center;border-bottom:1px solid #e3e3e3}
+.meta .ms{font-size:18px}
+.acts{display:flex;gap:8px;padding:14px 16px 0;overflow:hidden}
+.lmsheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.2);padding:4px 0 24px;z-index:20}
+.lmsheet h3{font-size:22px;font-weight:400;padding:10px 22px 4px}
+.lmsheet ul{list-style:none;max-height:300px;overflow:auto}
+.lmsheet li{display:flex;gap:14px;align-items:flex-start;padding:12px 22px;border-bottom:1px solid #eee;font-size:16px}
+.lmsheet li .k{color:#5f6368;min-width:58px;font-size:14px;padding-top:2px}
+.lmsheet small{color:#5f6368;font-size:13px}
+.inp{margin:8px 22px 0;border:1.5px solid #747775;border-radius:8px;height:52px;display:flex;align-items:center;padding:0 14px}
+.inp input{border:none;outline:none;font:400 17px 'Google Sans';flex:1}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px}
+.sg{border:1px solid #c4c7c5;border-radius:8px;padding:7px 12px;font-size:14.5px;background:#fff;cursor:pointer;font-family:inherit;color:#444746}
+
+.searchview{position:absolute;inset:0;background:#fff;z-index:35;padding-top:40px;overflow:auto}
+.srow{display:flex;align-items:center;gap:4px;margin:6px 10px;height:52px;border-radius:26px;background:#eef2f4;padding:0 6px}
+.srow input{flex:1;border:none;outline:none;background:none;font:400 18px 'Google Sans';color:#1f1f1f;min-width:0}
+.iconb{width:42px;height:42px;border-radius:50%;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#1f1f1f;flex:none}
+.ssub{padding:10px 18px 4px;font-size:14px;color:#5f6368;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#sRes{list-style:none}
+#sRes li{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid #eee;cursor:pointer}
+#sRes li:hover{background:#f6f8f9}
+#sRes .ic{width:36px;height:36px;border-radius:50%;background:#eef0f1;display:flex;align-items:center;justify-content:center;flex:none}
+#sRes b{font-weight:500;font-size:16px;display:block}#sRes small{color:#5f6368;font-size:13.5px}
+.sheetp{padding:8px 22px 0;font-size:15.5px;color:#444746;line-height:1.45}
+.simhint{position:absolute;left:50%;transform:translateX(-50%);bottom:124px;background:#1f1f1f;color:#fff;border-radius:20px;padding:9px 14px 9px 10px;font-size:14px;display:flex;gap:6px;align-items:center;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none!important;z-index:6}
+.simhint .ms{font-size:18px}
+.wide{width:100%;justify-content:center}
+.ghost{background:#fff!important;border:1px solid #c4c7c5!important;color:#00687a!important}
+.notes h3{font-size:15px;font-weight:500;margin:14px 0 4px}
+#guide li{padding:6px 8px;border-radius:10px;transition:background .2s}
+#guide li.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#1f1f1f}
+.fine{font-size:12px;color:#80868b;margin-top:8px}
+.puck{width:22px;height:22px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 10px rgba(26,115,232,.18),0 1px 3px rgba(0,0,0,.35)}
+.npuck{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+.npuck .halo{position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.npuck svg{position:relative}
+.lm{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.lm .ms{font-size:19px;color:#e37400}
+.etag{background:var(--route);color:#fff;border-radius:6px;padding:4px 8px;font-size:15px;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3);white-space:nowrap}
+.etag small{display:block;font-size:11.5px;font-weight:400;opacity:.9}
+
+.notes{width:300px;font-size:14px;color:#3c4043;line-height:1.5}
+.notes h1{font-size:22px;font-weight:500;margin-bottom:6px}
+.notes .k{display:inline-block;background:#fff;border-radius:12px;padding:10px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.notes ol{padding-left:18px;margin-top:8px}.notes li{margin:5px 0}
+@media (max-width:760px){.notes{display:none}body{background:#000}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div class="phone"><div class="screen" id="screen">
+  <div id="map"></div>
+
+  <div class="sb" id="sb"><span id="clock">13:39</span><span class="r"><span class="ms">wifi</span><span class="ms fill">signal_cellular_alt</span><span class="bat">60</span></span></div>
+
+  <!-- EXPLORE -->
+  <div class="layer" id="vExplore">
+    <div class="search" id="searchBar" style="cursor:text"><svg width="22" height="30" viewBox="0 0 22 30"><path d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 19 11 19s11-10.8 11-19C22 4.9 17.1 0 11 0z" fill="#ea4335"/><path d="M11 0C4.9 0 0 4.9 0 11c0 2.6.9 5.2 2.2 7.6L11 11z" fill="#4285f4"/><path d="M2.2 18.6C5.2 24.1 11 30 11 30s5.8-5.9 8.8-11.4L11 11z" fill="#34a853"/><path d="M19.8 18.6C21.1 16.2 22 13.6 22 11c0-3.1-1.3-5.9-3.3-7.9L11 11z" fill="#fbbc04"/><circle cx="11" cy="11" r="4" fill="#fff"/></svg><span class="t">Search here</span><span class="ms mic fill">mic</span><span class="ava"><img src="avatar.png" alt=""></span></div>
+    <div class="chips">
+      <button class="chip ask nf"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="11" r="6" fill="none" stroke="#0b57d0" stroke-width="2.2"/><path d="M14.5 15.5l5 5" stroke="#0b57d0" stroke-width="2.4" stroke-linecap="round"/><path d="M18 1.5c.3 2 1.3 3 3.3 3.3-2 .3-3 1.3-3.3 3.3-.3-2-1.3-3-3.3-3.3 2-.3 3-1.3 3.3-3.3z" fill="#0b57d0"/></svg>Ask Maps</button>
+      <button class="chip track" id="chipTrack"><span class="ms">conversion_path</span>Track me<span class="new">NEW</span></button>
+      <button class="chip" data-q="Petrol pump"><span class="ms">local_gas_station</span>Petrol</button>
+      <button class="chip" data-q="Restaurant"><span class="ms">restaurant</span>Restaurants</button>
+    </div>
+    <div class="tip" id="tip">
+      <h4><span class="ms" style="color:#7fd8e3">conversion_path</span>Going where the map can't follow?</h4>
+      <p>Tap <b style="color:#fff">Track me</b> before you leave. Maps records the exact road you take, even roads that aren't on the map, so one tap brings you back the same way.</p>
+      <div class="acts"><button class="tbtn" id="tipX">Got it</button><button class="tbtn" id="btnDemo">Play demo trip</button></div>
+    </div>
+    <button class="rbtn nf" style="top:166px;right:16px"><span class="ms">layers</span></button>
+    <div class="logo" style="bottom:184px">Google Maps</div>
+    <button class="sqbtn loc" style="bottom:252px" id="myloc"><span class="ms fill">my_location</span></button>
+    <button class="sqbtn dir" id="fabDir" style="bottom:182px" title="Directions"><span class="ms fill">directions</span></button>
+    <div class="sheet" style="bottom:84px;height:84px"><div class="handle"></div>
+      <div style="font-size:25px;padding:10px 22px 0">Local vibe</div>
+    </div>
+    <div class="sheet hide" id="tripsSheet" style="bottom:84px;padding-bottom:8px"><div class="handle"></div>
+      <div style="font-size:22px;padding:10px 22px 4px">Your saved roads</div><div id="trips"></div>
+    </div>
+    <div class="navbar">
+      <div class="nb on"><span class="pill"><span class="ms fill">location_on</span></span>Explore</div>
+      <div class="nb nf"><span class="pill"><span class="ms">bookmark</span><i class="dot"></i></span>You</div>
+      <div class="nb nf"><span class="pill"><span class="ms">add_circle</span></span>Contribute</div>
+      <span class="gest"></span>
+    </div>
+  </div>
+
+  <!-- RECORDING -->
+  <div class="layer hide" id="vRec">
+    <div class="navhead"><div class="banner"><span class="ms big" style="color:#ff8a80">radio_button_checked</span><div><div class="d">Recording your road</div><div class="s">Saved only on this phone</div></div></div>
+    <div class="then"><span>Tap</span><span class="ms fill">add_location_alt</span><span>to add landmarks</span></div></div>
+    <button class="cbtn nf" style="top:330px"><span class="ms" style="color:#d93025">navigation</span></button>
+    <button class="cbtn nf" style="top:400px"><span class="ms">volume_up</span></button>
+    <button class="pillbtn" style="top:640px" id="btnNote"><span class="ms fill" style="color:#e37400">add_location_alt</span>Landmark</button>
+    <div class="speed" style="top:640px"><b id="spd">22</b><small>km/h</small></div>
+    <div class="simhint hide" id="hintRec"><span class="ms">touch_app</span>Tap anywhere on the map to ride there</div>
+    <div class="eta"><button class="ocirc" id="btnEnd" title="Stop"><span class="ms">close</span></button>
+      <div class="mid"><div class="t" id="recTime">0 min</div><div class="m" id="recDist">0.0 km recorded</div></div>
+      <button class="tealpill" id="btnArrive" style="height:56px;border-radius:28px"><span class="ms fill">flag</span>Arrived</button>
+    </div>
+  </div>
+
+  <!-- ARRIVED: route preview -->
+  <div class="layer hide" id="vArrived">
+    <div class="dircard">
+      <div class="row"><span class="ms fill" style="color:#1a73e8;font-size:18px">radio_button_checked</span><span class="b" style="flex:1">Your location</span><span class="ms">more_vert</span></div>
+      <div class="row"><span class="ms fill" style="color:#d93025;font-size:20px">location_on</span><span style="flex:1">Where you started</span><span class="ms">swap_vert</span></div>
+    </div>
+    <div class="sheetbig"><div class="handle"></div>
+      <div class="sh-head"><h2>Take me back</h2><button class="gcirc nf"><span class="ms">tune</span></button><button class="gcirc nf"><span class="ms">share</span></button><button class="gcirc" id="btnHome"><span class="ms">close</span></button></div>
+      <div class="tabs"><span class="tab on"><span class="ms fill">two_wheeler</span><span id="tBike">14 min</span></span><span class="tab"><span class="ms">directions_car</span><span id="tCar">12 min</span></span><span class="tab"><span class="ms">directions_walk</span><span id="tWalk">1 hr</span></span></div>
+      <div class="sumline"><span class="g" id="sumT">14 min</span> <span id="sumD">(5.8 km)</span></div>
+      <div class="sub">The road you came on, reversed</div>
+      <div class="meta"><span class="ms fill" style="color:#e37400">location_on</span><span id="sumL">3 landmarks</span> · <span class="ms">smartphone</span>Saved on this phone</div>
+      <div class="acts"><button class="tealpill" id="btnBack"><span class="ms fill">navigation</span>Start</button><button class="lightpill" id="btnSave"><span class="ms">bookmark</span><span>Save road</span></button><button class="lightpill" id="btnLm2"><span class="ms">location_on</span>Landmarks</button></div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div class="layer hide" id="vNav">
+    <div class="navhead"><div class="banner"><span class="ms big" id="turn">arrow_upward</span><div><div class="d" id="navD">600 m</div><div class="s" id="navSt">Straight past the chai stall</div></div></div>
+    <div class="then"><span id="thenIco" class="ms">location_on</span><span id="navThen">Your landmark</span></div></div>
+    <button class="cbtn nf" style="top:330px"><span class="ms" style="color:#d93025">navigation</span></button>
+    <button class="cbtn nf" style="top:400px"><span class="ms">search</span></button>
+    <button class="cbtn nf" style="top:470px"><span class="ms">volume_up</span></button>
+    <button class="cbtn nf" style="top:540px"><span class="ms">alt_route</span></button>
+    <button class="pillbtn nf" style="top:640px"><span class="ms" style="color:#b06000">warning</span>Report</button>
+    <div class="speed" style="top:640px"><b id="spd2">23</b><small>km/h</small></div>
+    <div class="simhint hide" id="hintNav"><span class="ms">touch_app</span>Riding back. Tap the map to take a wrong turn</div>
+    <button class="recentre hide" id="recenter" style="top:572px"><span class="ms fill">navigation</span>Re-centre</button>
+    <div class="eta"><button class="ocirc" id="btnExit"><span class="ms">close</span></button>
+      <div class="mid"><div class="t" id="etaT">7 min</div><div class="m" id="etaM">2.8 km • 13:37</div></div>
+      <button class="ocirc" id="btnLm"><span class="ms fill" style="color:#e37400">location_on</span><span class="badge" id="lmCount">3</span></button>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div class="layer hide" id="vDone">
+    <div class="sheetbig" style="padding-bottom:30px"><div class="handle"></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:18px 22px 4px"><span class="ms fill" style="font-size:40px;color:var(--green)">check_circle</span><h2 style="font-size:26px;font-weight:400">You're back where you started</h2></div>
+      <div class="sub" id="doneSub" style="padding-bottom:6px"></div>
+      <div class="acts"><button class="tealpill" id="btnDone">Done</button><button class="lightpill" id="btnSave2"><span class="ms">bookmark</span><span>Save road</span></button></div>
+    </div>
+  </div>
+
+  <!-- PLACE (after search) -->
+  <div class="layer hide" id="vPlace">
+    <div class="search" style="padding-left:4px"><button class="iconb" id="pBack"><span class="ms">arrow_back</span></button><span class="t" id="pBar" style="color:#1f1f1f;margin-left:4px"></span><button class="iconb" id="pClose"><span class="ms">close</span></button></div>
+    <div class="sheetbig"><div class="handle"></div>
+      <div class="sh-head"><h2 id="pName" style="font-size:25px">Place</h2><button class="gcirc nf"><span class="ms">bookmark</span></button><button class="gcirc nf"><span class="ms">share</span></button><button class="gcirc" id="pX"><span class="ms">close</span></button></div>
+      <div class="sub" id="pAddr"></div>
+      <div class="sub" id="pDist"></div>
+      <div class="acts"><button class="tealpill" id="pTrack"><span class="ms">conversion_path</span>Track me there</button><button class="lightpill" id="pDir"><span class="ms fill">directions</span>Directions</button></div>
+      <p class="sheetp" style="font-size:13px;color:#5f6368">Track me records your road as you go. In this prototype the ride is simulated along real roads.</p>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="searchview hide" id="searchView">
+    <div class="srow"><button class="iconb" id="sBack"><span class="ms">arrow_back</span></button><input id="sInput" placeholder="Search here" autocomplete="off"><button class="iconb" id="sClear"><span class="ms">close</span></button></div>
+    <div class="ssub" id="sSub">Try:<button class="sg" data-q="Khadakwasla Dam">Khadakwasla Dam</button><button class="sg" data-q="Sinhagad Fort">Sinhagad Fort</button><button class="sg" data-q="Panshet Dam">Panshet Dam</button></div>
+    <ul id="sRes"></ul>
+  </div>
+
+  <!-- TRACK ME sheet -->
+  <div class="lmsheet hide" id="trackSheet"><div class="handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 22px 0"><span class="ms" style="font-size:30px;color:#007b8b">conversion_path</span><h3 style="padding:0">Track me</h3><span style="flex:1"></span><button class="gcirc" id="tsX"><span class="ms">close</span></button></div>
+    <p class="sheetp"><b>No destination needed.</b> Ride the way you know, ask locals, take any lane. Maps records the exact road, even where the map has none.</p>
+    <p class="sheetp">When you get there, tap <b>Arrived</b>, then <b>Start</b>, and Maps takes you back on the same road.</p>
+    <div class="acts" style="flex-direction:column;align-items:stretch;gap:10px;padding:16px 22px 0">
+      <button class="tealpill wide" id="tsGps"><span class="ms fill">my_location</span>Start recording with GPS</button>
+      <button class="lightpill wide" id="tsSim"><span class="ms">touch_app</span>No GPS? Simulate: tap the map to ride</button>
+      <button class="lightpill wide ghost" id="tsDemo"><span class="ms">play_circle</span>Watch a 30-second demo</button>
+    </div>
+    <p class="sheetp" style="font-size:13px;color:#5f6368;margin-top:8px">Or search a place first, then tap <b>Track me there</b>.</p>
+  </div>
+
+    <div class="snack hide" id="snack"><span class="ms fill" style="color:#f9ab00">location_on</span><span id="snackT"></span></div>
+  <div class="lmsheet hide" id="lmPanel"><div class="handle"></div><h3>Your landmarks, on the way back</h3><ul id="notesRet"></ul>
+    <div style="padding:12px 16px 0"><button class="lightpill" id="lmClose">Close</button></div></div>
+  <div class="lmsheet hide" id="addPanel"><div class="handle"></div><h3>Add a landmark</h3>
+    <div class="inp"><input id="lmInput" placeholder="e.g. Left at the Hanuman temple"></div>
+    <div class="sugg"><button class="sg">Left at the temple</button><button class="sg">Right after the water tank</button><button class="sg">Straight past the chai stall</button><button class="sg">Cross the bridge</button></div>
+    <div style="display:flex;gap:8px;padding:0 16px"><button class="tealpill" id="lmSave">Save</button><button class="lightpill" id="lmCancel">Cancel</button></div>
+  </div>
+</div></div>
+</div>
+
+<div class="notes">
+  <h1>Take Me Back</h1>
+  <div>A concept for Google Maps by Ashutosh Singh. Not a Google product.</div>
+  <div class="k"><b>Fastest way to see it:</b> tap <b>Track me</b>, then <b>Watch a 30-second demo</b>.</div>
+  <h3>Try it yourself (works on a laptop)</h3>
+  <ol id="guide">
+    <li data-s="explore">Tap <b>Track me</b>, then <b>Simulate</b>. Or pick where to go: search a place, or tap the map to drop a pin, then tap <b>Track me there</b>.</li>
+    <li data-s="recording">Tap anywhere on the map: you ride there on real roads. Keep tapping to go further. Tap <b>Landmark</b> to note a temple or a shop.</li>
+    <li data-s="arrived">Tap <b>Arrived</b>. You see the road you took. Tap <b>Start</b>.</li>
+    <li data-s="nav">You ride back on the same road. Tap the map away from the purple line to take a wrong turn and see the warning.</li>
+    <li data-s="done">You're back where you started. Save the road to reuse it later.</li>
+  </ol>
+  <p style="margin-top:10px">On a phone with GPS, <b>Start recording with GPS</b> records your real road.</p>
+  <p class="fine">Map © OpenStreetMap contributors · tiles OpenFreeMap · routing OSRM · search Nominatim and Photon. Buttons that aren't part of the concept say so when tapped.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function fit(){const s=Math.min(1,(innerHeight-24)/892,(innerWidth-(innerWidth>760?360:0))/430);const w=$('wrap');w.style.zoom=s;}
+fit(); addEventListener('resize',fit);
+const tick=()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}; tick(); setInterval(tick,20000);
+
+const R=6371000, rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+function hav(a,b){const dLa=rad(b.lat-a.lat),dLo=rad(b.lng-a.lng);const x=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function bearing(a,b){const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat));const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return (deg(Math.atan2(y,x))+360)%360;}
+const fmtKm=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const SPEED=25/3.6; // assumed 25 km/h on a village road; prototype estimate only
+const VIEWS=['vExplore','vRec','vArrived','vNav','vDone','vPlace'];
+const STEP={vExplore:'explore',vPlace:'explore',vRec:'recording',vArrived:'arrived',vNav:'nav',vDone:'done'};
+function show(v){VIEWS.forEach(x=>$(x).classList.toggle('hide',x!==v)); $('sb').classList.toggle('dim',v==='vNav'||v==='vRec');
+  document.querySelectorAll('#guide li').forEach(li=>li.classList.toggle('on',li.dataset.s===STEP[v]));}
+function trackLen(a){let s=0;for(let i=1;i<a.length;i++)s+=hav(a[i-1],a[i]);return s;}
+const ll=p=>[p.lng,p.lat];
+
+/* map: OpenFreeMap vector tiles (OpenStreetMap), recoloured to Google's 2026 palette */
+const PAL={land:'#d3f2d0',built:'#eef3ee',park:'#bfe9c0',wood:'#c4ebc3',water:'#8fd4f4',minor:'#ffffff',minorCase:'#b4bec9',major:'#ffffff',majorCase:'#9fadc4',motor:'#fdf6e3',motorCase:'#a3b1d3',bldg:'#e2e6e3',label:'#4d5156'};
+async function gstyle(){
+  const s=await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json();
+  s.layers=s.layers.filter(l=>!['natural_earth','building-3d','road_area_pattern'].includes(l.id)&&!l.id.startsWith('poi_')&&!l.id.includes('shield')&&!l.id.includes('one_way'));
+  for(const l of s.layers){
+    const id=l.id, p=l.paint=l.paint||{};
+    if(id==='background') p['background-color']=PAL.land;
+    else if(id==='park') {p['fill-color']=PAL.park;p['fill-opacity']=1;}
+    else if(id==='park_outline') l.layout={visibility:'none'};
+    else if(id.startsWith('landuse_residential')) {p['fill-color']=PAL.built;p['fill-opacity']=1;}
+    else if(id.startsWith('landcover_wood')||id.startsWith('landcover_grass')||id.startsWith('landcover_wetland')) {p['fill-color']=PAL.wood;p['fill-opacity']=1;}
+    else if(id.startsWith('landuse_')) {p['fill-color']='#e6ece8';}
+    else if(id==='water') p['fill-color']=PAL.water;
+    else if(id.startsWith('waterway')&&l.type==='line') p['line-color']=PAL.water;
+    else if(id==='building') {p['fill-color']=PAL.bldg;p['fill-outline-color']='#d6dad7';}
+    else if(l.type==='line' && l['source-layer']==='transportation'){
+      const cas=id.endsWith('casing');
+      if(id.includes('motorway')||id.includes('trunk')) p['line-color']=cas?PAL.motorCase:PAL.motor;
+      else if(id.includes('secondary')||id.includes('primary')) p['line-color']=cas?PAL.majorCase:PAL.major;
+      else if(id.includes('rail')) p['line-color']='#c3c8cc';
+      else if(id.includes('path')) p['line-color']='#c9cdd1';
+      else p['line-color']=cas?PAL.minorCase:PAL.minor;
+    }
+    else if(l.type==='symbol'){ p['text-color']=PAL.label; p['text-halo-color']='rgba(255,255,255,.95)'; p['text-halo-width']=1.6; }
+    else if(id.startsWith('boundary')) p['line-color']='#9aa0a6';
+  }
+  return s;
+}
+let map, ready=false;
+(async()=>{
+  map=new maplibregl.Map({container:'map',style:await gstyle(),center:[73.7745,18.4155],zoom:14.6,attributionControl:false,dragRotate:false});
+  map.on('load',()=>{
+    const fc={type:'FeatureCollection',features:[]};
+    for(const id of ['rec','done','route','rejoin']) map.addSource(id,{type:'geojson',data:fc});
+    const w=(a,b)=>['interpolate',['linear'],['zoom'],13,a,18,b];
+    map.addLayer({id:'doneL',type:'line',source:'done',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9aa3ad','line-width':w(5,14)}});
+    map.addLayer({id:'routeCase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#2a12a8','line-width':w(8,20)}});
+    map.addLayer({id:'routeL',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#4a1ff0','line-width':w(5.5,15)}});
+    map.addLayer({id:'recL',type:'line',source:'rec',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#4a1ff0','line-width':w(5,13),'line-opacity':.95}});
+    map.addLayer({id:'rejoinL',type:'line',source:'rejoin',paint:{'line-color':'#b3261e','line-width':3,'line-dasharray':[1.5,1.5]}});
+    ready=true; renderTrips();
+  });
+  map.on('dragstart',()=>{ if(mode==='nav'){follow=false;$('recenter').classList.remove('hide');} });
+})();
+const line=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
+function setLine(id,arr){ if(ready) map.getSource(id).setData(line(arr.map(ll))); }
+
+function el(html){const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild;}
+const NAVSVG='<div class="npuck"><span class="halo"></span><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 2.5l7.2 18.2-7.2-4.1-7.2 4.1z" fill="#1a73e8" stroke="#0b57d0" stroke-width=".8"/></svg></div>';
+let me=null, meNav=null, startMk=null, lmMks=[], tagMk=null;
+function setMe(p,heading,nav){
+  nav=!!nav;
+  if(!me || nav!==meNav){ if(me) me.remove(); meNav=nav;
+    me=new maplibregl.Marker({element:el(nav?NAVSVG:'<div class="puck"></div>'),rotationAlignment:nav?'map':'viewport',pitchAlignment:'viewport'}).setLngLat(ll(p)).addTo(map); }
+  me.setLngLat(ll(p)); if(nav && heading!=null) me.setRotation(heading);
+}
+function startPin(p){ if(startMk) startMk.remove(); startMk=new maplibregl.Marker({element:el('<svg width="34" height="46" viewBox="0 0 24 32"><path fill="#ea4335" stroke="#b31412" stroke-width=".8" d="M12 1C6.5 1 2 5.4 2 11c0 7.5 10 20 10 20s10-12.5 10-20C22 5.4 17.5 1 12 1z"/><circle cx="12" cy="11" r="3.8" fill="#b31412"/></svg>'),anchor:'bottom'}).setLngLat(ll(p)).addTo(map); }
+function lmPin(n){ lmMks.push(new maplibregl.Marker({element:el('<div class="lm" title="'+n.text+'"><span class="ms fill">location_on</span></div>')}).setLngLat(ll(n)).addTo(map)); }
+function clearMarks(){ lmMks.forEach(m=>m.remove()); lmMks=[]; if(tagMk){tagMk.remove();tagMk=null;} }
+
+let mode='explore', pts=[], notes=[], t0=0, watchId=null, timer=null, demo=false, sim=null;
+let back=[], cum=[], progress=0, follow=true, hd=0;
+const smooth=(a,b,k)=>{const d=((b-a+540)%360)-180;return (a+d*k+360)%360;};
+
+function onPos(p){
+  here={lat:p.lat,lng:p.lng};
+  if(mode==='recording'){
+    const last=pts[pts.length-1];
+    if(p.acc>35) return;                                    // ignore poor GPS fixes
+    if(last && hav(last,p)<4){ setMe(p,hd,true); return; }  // ignore jitter
+    pts.push(p); setLine('rec',pts);
+    if(pts.length===1) startPin(p);
+    if(last) hd=smooth(hd,bearing(last,p),.25);
+    setMe(p,hd,true);
+    map.jumpTo({center:ll(p),zoom:16.6,pitch:50,bearing:hd,padding:{top:260,bottom:120,left:0,right:0}});
+    $('recDist').textContent=fmtKm(trackLen(pts))+' recorded';
+  } else if(mode==='nav'){ guide(p); }
+}
+function recTick(){ const s=src==='gps'?(Date.now()-t0)/1000:trackLen(pts)/SPEED; $('recTime').textContent=Math.max(1,Math.round(s/60))+' min'; $('spd').textContent=(src!=='gps'&&!sim)?0:18+Math.round(Math.random()*9); }
+function start(kind,dest){
+  if(!ready) return;
+  src=kind; demo=kind==='demo'; closeOverlays();
+  mode='recording'; pts=[]; notes=[]; t0=Date.now(); hd=0;
+  ['rec','route','done','rejoin'].forEach(s=>setLine(s,[])); clearMarks(); if(startMk){startMk.remove();startMk=null;}
+  $('recDist').textContent='0.0 km recorded'; $('recTime').textContent='0 min';
+  show('vRec'); timer=setInterval(recTick,500);
+  $('hintRec').classList.toggle('hide',kind!=='sim');
+  if(kind==='demo') runSim(DEMO_OUT);
+  else if(kind==='sim'){ onPos({...here,acc:5}); if(dest) rideTo(dest); }
+  else if(!navigator.geolocation){ src='sim'; $('hintRec').classList.remove('hide'); onPos({...here,acc:5}); snack('No GPS here, so tap the map to ride'); }
+  else if(navigator.geolocation){
+    setTimeout(()=>{ if(mode==='recording'&&src==='gps'&&pts.length<2){ if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;} src='sim'; $('hintRec').classList.remove('hide'); onPos({...here,acc:5}); snack("No precise GPS here, so it's simulated: tap the map to ride"); } },10000);
+    snack('Waiting for GPS…');
+    watchId=navigator.geolocation.watchPosition(
+      g=>onPos({lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy||0}),
+      ()=>{ if(mode!=='recording'||src!=='gps') return; navigator.geolocation.clearWatch(watchId); watchId=null;
+            src='sim'; $('hintRec').classList.remove('hide'); onPos({...here,acc:5});
+            snack("No GPS on this device, so it's simulated: tap the map to ride"); },
+      {enableHighAccuracy:true,maximumAge:2000,timeout:8000});
+  }
+}
+let snackT=null;
+function snack(t){ $('snackT').textContent=t; $('snack').classList.remove('hide'); clearTimeout(snackT); snackT=setTimeout(()=>$('snack').classList.add('hide'),2600); }
+function addNoteAt(text){
+  const here=pts[pts.length-1]; if(!here||!text) return;
+  const n={...here,text,at:trackLen(pts)}; notes.push(n); lmPin(n);
+  snack('Landmark saved: '+text);
+}
+function fmtMin(x){x=Math.max(1,Math.round(x));return x>=60?Math.floor(x/60)+' hr'+(x%60?' '+x%60+' min':''):x+' min';}
+function resetSave(){ ['btnSave','btnSave2'].forEach(id=>{ const b=$(id); delete b.dataset.saved; b.querySelector('span:last-child').textContent='Save road'; }); }
+function arrive(){
+  if(pts.length<2){ snack('Ride somewhere first: tap the map'); return; }
+  if(placeMk){placeMk.remove();placeMk=null;}
+  stopSources(); mode='arrived'; resetSave(); $('hintRec').classList.add('hide'); $('snack').classList.add('hide');
+  const L=trackLen(pts), m=v=>fmtMin(L/v/60);
+  $('tBike').textContent=m(SPEED); $('tCar').textContent=m(30/3.6); $('tWalk').textContent=m(4.5/3.6);
+  $('sumT').textContent=m(SPEED); $('sumD').textContent='('+fmtKm(L)+')';
+  $('sumL').textContent=notes.length+' landmark'+(notes.length===1?'':'s');
+  setMe(pts[pts.length-1],null,false);
+  const mid=pts[Math.floor(pts.length*0.6)];
+  tagMk=new maplibregl.Marker({element:el('<div class="etag">'+m(SPEED)+'<small>Your road</small></div>'),anchor:'bottom-left',offset:[6,-6]}).setLngLat(ll(mid)).addTo(map);
+  show('vArrived');
+  const b=new maplibregl.LngLatBounds(); pts.forEach(p=>b.extend(ll(p)));
+  map.setPadding({top:0,bottom:0,left:0,right:0});
+  map.fitBounds(b,{padding:{top:170,bottom:400,left:50,right:60},pitch:0,bearing:0,duration:900});
+}
+function lmList(){const total=trackLen(pts);return [...notes].sort((a,b)=>b.at-a.at).map(n=>`<li><span class="k">${fmtKm(total-n.at)}</span><span>${n.text}<br><small>Noted on the way there, so left and right are swapped now</small></span></li>`).join('')||'<li>No landmarks on this trip</li>';}
+function takeBack(){
+  mode='nav'; back=[...pts].reverse(); cum=[0];
+  for(let i=1;i<back.length;i++) cum[i]=cum[i-1]+hav(back[i-1],back[i]);
+  progress=0; follow=true; $('recenter').classList.add('hide'); if(tagMk){tagMk.remove();tagMk=null;}
+  setLine('rec',[]); setLine('route',back); setLine('done',[]);
+  hd=bearing(back[0],back[Math.min(5,back.length-1)]);
+  setMe(back[0],hd,true);
+  $('lmCount').textContent=notes.length; $('notesRet').innerHTML=lmList();
+  show('vNav'); updateEta(cum[cum.length-1]);
+  map.jumpTo({center:ll(back[0]),zoom:16.8,pitch:55,bearing:hd,padding:{top:300,bottom:130,left:0,right:0}});
+  $('hintNav').classList.toggle('hide',src==='gps');
+  if(demo) runSim(DEMO_RETURN(back), ()=>finish());
+  else if(src==='sim') play(back.map(p=>({...p,acc:8})), ()=>finish());
+  else watchId=navigator.geolocation.watchPosition(g=>onPos({lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy||0}),()=>{}, {enableHighAccuracy:true,maximumAge:2000});
+}
+function updateEta(rem){
+  const min=Math.max(1,Math.round(rem/SPEED/60));
+  const at=new Date(Date.now()+min*60000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  $('etaT').textContent=fmtMin(min); $('etaM').textContent=`${fmtKm(rem)} • ${at}`;
+}
+function guide(p){
+  let best=progress, bd=Infinity;
+  for(let i=Math.max(0,progress-5);i<Math.min(back.length,progress+80);i++){const d=hav(p,back[i]); if(d<bd){bd=d;best=i;}}
+  const on=bd<40;                                       // more than 40 m from your road = off road
+  if(on) progress=Math.max(progress,best);
+  setLine('done',back.slice(0,progress+1)); setLine('route',back.slice(progress));
+  setLine('rejoin',on?[]:[p,back[best]]);
+  const rem=cum[cum.length-1]-cum[progress]+(on?0:bd);
+  updateEta(rem);
+  let k=progress; while(k<back.length-1 && cum[k]-cum[progress]<25) k++;
+  hd=smooth(hd,bearing(p,on?back[k]:back[best]),.2);
+  setMe(p,hd,true);
+  $('spd2').textContent=on?20+Math.round(Math.random()*6):12;
+  $('turn').textContent=on?'arrow_upward':'u_turn_left';
+  if(!on){
+    $('vNav').classList.add('off');
+    if(location.search.includes('pause') && sim && bd>150){clearInterval(sim);sim=null;} // freeze for screenshots
+    $('navD').textContent=`${Math.round(bd)} m off your road`;
+    $('navSt').textContent='Turn around to rejoin it';
+    $('thenIco').textContent='error'; $('navThen').textContent="This isn't the road you came on";
+  } else {
+    $('vNav').classList.remove('off');
+    const total=trackLen(pts);
+    const ahead=notes.map(n=>({n,dist:(total-n.at)-cum[progress]})).filter(x=>x.dist>0).sort((a,b)=>a.dist-b.dist)[0];
+    if(ahead){ $('navD').textContent=fmtKm(ahead.dist); $('navSt').textContent=ahead.n.text; $('thenIco').textContent='swap_horiz'; $('navThen').textContent='Your landmark · left and right are swapped now'; }
+    else { $('navD').textContent=fmtKm(rem); $('navSt').textContent='Follow your road to the start'; $('thenIco').textContent='location_on'; $('navThen').textContent='Then where you started'; }
+  }
+  if(follow) map.jumpTo({center:ll(p),bearing:hd,zoom:16.8,pitch:55,padding:{top:300,bottom:130,left:0,right:0}});
+  if(rem<20 && mode==='nav') finish();
+}
+function finish(){
+  stopSources(); mode='done'; setLine('rejoin',[]);
+  $('doneSub').textContent=`You retraced ${fmtKm(trackLen(pts))} of your own road${notes.length?`, past ${notes.length} landmark${notes.length===1?'':'s'}`:''}.`;
+  show('vDone'); map.setPadding({top:0,bottom:0,left:0,right:0}); map.easeTo({pitch:0,bearing:0,zoom:15.5,duration:800});
+}
+function stopSources(){
+  if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+  if(sim){clearInterval(sim);sim=null;} if(timer){clearInterval(timer);timer=null;}
+}
+function end(){
+  stopSources(); closeOverlays(); if(placeMk){placeMk.remove();placeMk=null;} mode='explore'; show('vExplore'); ['rec','route','done','rejoin'].forEach(s=>setLine(s,[])); clearMarks(); if(startMk){startMk.remove();startMk=null;} busy=false; $('hintRec').classList.add('hide'); $('hintNav').classList.add('hide'); $('snack').classList.add('hide');
+  $('vNav').classList.remove('off'); $('lmPanel').classList.add('hide');
+  if(me){const q=me.getLngLat(); setMe({lat:q.lat,lng:q.lng},null,false);}
+  map.easeTo({pitch:0,bearing:0,duration:600,padding:{top:0,bottom:0,left:0,right:0}}); renderTrips();
+}
+function save(btn){
+  if(btn.dataset.saved) return; ['btnSave','btnSave2'].forEach(id=>{ $(id).dataset.saved=1; $(id).querySelector('span:last-child').textContent='Saved'; });
+  const all=JSON.parse(localStorage.getItem('tmb_trips')||'[]');
+  all.unshift({when:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}),pts,notes,len:trackLen(pts)});
+  localStorage.setItem('tmb_trips',JSON.stringify(all.slice(0,10)));
+  btn.querySelector('span:last-child').textContent='Saved';
+}
+function renderTrips(){
+  const all=JSON.parse(localStorage.getItem('tmb_trips')||'[]');
+  $('tripsSheet').classList.toggle('hide',!all.length);
+  $('trips').innerHTML=all.slice(0,2).map((t,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 18px"><span class="ms" style="color:#00687a">conversion_path</span><span style="flex:1;font-size:15.5px">Saved road · ${fmtKm(t.len)}<br><small style="color:#5f6368">${t.when} · ${t.notes.length} landmarks</small></span><button class="lightpill" style="height:38px" data-i="${i}">Take me back</button></div>`).join('');
+  $('trips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=all[+b.dataset.i];stopSources();pts=t.pts;notes=t.notes;demo=false;src='sim';here={...pts[pts.length-1]};resetSave();clearMarks();notes.forEach(lmPin);startPin(pts[0]);takeBack();});
+}
+
+/* demo trip: a real village road south-west of Pune (OSRM / OpenStreetMap), so it runs on a laptop without GPS */
+const WAY=[[18.42063,73.77098],[18.42064,73.77081],[18.42065,73.77071],[18.42069,73.77049],[18.42075,73.7701],[18.42076,73.77005],[18.42075,73.77],[18.42073,73.76997],[18.42069,73.76996],[18.42009,73.76981],[18.41954,73.76967],[18.41899,73.7695],[18.41842,73.76929],[18.41732,73.76886],[18.41773,73.76686],[18.41738,73.76673],[18.4178,73.76642],[18.41756,73.76587],[18.41753,73.76584],[18.41749,73.76582],[18.41745,73.76583],[18.41702,73.76609],[18.41697,73.76612],[18.41667,73.76624],[18.4162,73.76644],[18.41619,73.76645],[18.41601,73.76654],[18.41579,73.76665],[18.4155,73.76676],[18.41543,73.76679],[18.41527,73.76683],[18.41518,73.76686],[18.4142,73.76694],[18.41415,73.76694],[18.41346,73.76689],[18.41334,73.76693],[18.41338,73.76696],[18.41342,73.76701],[18.41353,73.7674],[18.41353,73.76746],[18.4135,73.7675],[18.41345,73.76752],[18.41333,73.76754],[18.41301,73.76758],[18.41298,73.76762],[18.41298,73.76766],[18.413,73.76775],[18.41312,73.76838],[18.41315,73.76851],[18.4133,73.76909],[18.41339,73.7695],[18.41341,73.76981],[18.41341,73.76989],[18.41343,73.77035],[18.41344,73.77077],[18.41345,73.77121],[18.41346,73.77164],[18.41346,73.77189],[18.41347,73.77205],[18.41348,73.7725],[18.41351,73.77281],[18.41353,73.77314],[18.41355,73.77351],[18.41354,73.7736],[18.41353,73.77368],[18.4135,73.77385],[18.41334,73.77449],[18.4133,73.77471],[18.4132,73.77551],[18.41319,73.77567],[18.41313,73.77646],[18.41313,73.77664],[18.41316,73.77671],[18.41325,73.77678],[18.41333,73.77683],[18.41356,73.77689],[18.41369,73.77691],[18.41393,73.77693],[18.41417,73.77693],[18.41427,73.7769],[18.41438,73.77683],[18.41444,73.77676],[18.4146,73.77653],[18.41515,73.77566],[18.41561,73.77502],[18.41593,73.77459],[18.416,73.77448],[18.41628,73.77394],[18.41654,73.77336],[18.41658,73.7733],[18.41674,73.77302],[18.41677,73.77299],[18.41683,73.77295],[18.41686,73.77295],[18.4169,73.77295],[18.41694,73.77299],[18.41697,73.77303],[18.41696,73.77311],[18.41664,73.77409],[18.41658,73.77433],[18.41648,73.77472],[18.41626,73.77542],[18.41625,73.77552],[18.41625,73.7757],[18.41626,73.7759],[18.41626,73.77612],[18.41624,73.77625],[18.41605,73.77686],[18.41592,73.77724],[18.41591,73.77733],[18.41592,73.77746],[18.41595,73.77769],[18.41605,73.77811],[18.41608,73.77821],[18.4162,73.77845],[18.41636,73.77863],[18.4169,73.77902],[18.41723,73.77926],[18.41728,73.77929],[18.41733,73.77933],[18.41756,73.77952],[18.41761,73.77957],[18.41782,73.77962],[18.41784,73.77964],[18.41793,73.77972],[18.4183,73.77973],[18.41853,73.77976],[18.41973,73.77987],[18.42054,73.77994],[18.42063,73.77996],[18.42078,73.78002],[18.42084,73.78008],[18.42092,73.78019],[18.42095,73.7803],[18.42097,73.78045],[18.42106,73.78046],[18.42113,73.78052],[18.42115,73.78061],[18.42112,73.78069],[18.42106,73.78074],[18.42098,73.78074],[18.42083,73.78111],[18.42077,73.78117],[18.42071,73.7812],[18.42065,73.7812],[18.42025,73.78116],[18.41931,73.78104],[18.41903,73.78096],[18.41888,73.78093],[18.41877,73.78093],[18.41868,73.78093],[18.41862,73.78095],[18.41843,73.78102],[18.41772,73.78133],[18.41742,73.78147],[18.41703,73.78162],[18.41643,73.7818],[18.41626,73.78185],[18.4162,73.78188],[18.41599,73.78196],[18.41593,73.782],[18.41564,73.78219],[18.41535,73.78236],[18.41516,73.7825],[18.41468,73.78286],[18.41462,73.78289],[18.41451,73.78293],[18.41395,73.78309],[18.41339,73.78324],[18.41293,73.78338],[18.41288,73.7834],[18.4128,73.78346],[18.41238,73.78376],[18.41232,73.78381],[18.41229,73.78383],[18.4122,73.78395],[18.41217,73.78398],[18.41214,73.78402],[18.41195,73.78416],[18.41176,73.78428],[18.41171,73.7843],[18.41165,73.7843],[18.41149,73.78433],[18.41144,73.78434],[18.41109,73.78444],[18.41079,73.78452],[18.41072,73.78454],[18.41042,73.78457],[18.41034,73.78458],[18.40993,73.78458],[18.40962,73.78455],[18.40954,73.78454],[18.40949,73.78452],[18.40947,73.78449],[18.40945,73.78445],[18.40945,73.78445]];
+function densify(w,step){const out=[];for(let i=1;i<w.length;i++){const a={lat:w[i-1][0],lng:w[i-1][1]},b={lat:w[i][0],lng:w[i][1]};const n=Math.max(1,Math.round(hav(a,b)/step));for(let k=0;k<n;k++){const f=k/n;out.push({lat:a.lat+(b.lat-a.lat)*f+(Math.random()-.5)*0.00001,lng:a.lng+(b.lng-a.lng)*f+(Math.random()-.5)*0.00001,acc:8});}}out.push({lat:w[w.length-1][0],lng:w[w.length-1][1],acc:8});return out;}
+const DEMO_OUT=densify(WAY,14);
+const DEMO_NOTES={40:'Left at the Hanuman temple',170:'Straight past the chai stall',300:'Right after the blue water tank'};
+function DEMO_RETURN(b){ // the return ride takes one wrong turn on purpose
+  const out=b.map(p=>({...p,acc:8})); const i=Math.floor(out.length*0.45);
+  const det=[]; for(let k=1;k<=7;k++) for(let r=0;r<4;r++) det.push({lat:out[i].lat+0.00015*k,lng:out[i].lng+0.00040*k,acc:8});
+  for(let k=6;k>=1;k--) for(let r=0;r<4;r++) det.push({lat:out[i].lat+0.00015*k,lng:out[i].lng+0.00040*k,acc:8});
+  return [...out.slice(0,i),...det,...out.slice(i)];
+}
+function runSim(seq,doneCb){
+  let i=0; sim=setInterval(()=>{
+    if(i>=seq.length){clearInterval(sim);sim=null; if(doneCb) doneCb(); return;}
+    onPos(seq[i]);
+    if(mode==='recording' && DEMO_NOTES[i]) addNoteAt(DEMO_NOTES[i]);
+    if(mode==='recording' && i===seq.length-1) setTimeout(arrive,500);
+    if(mode==='recording' && location.search.includes('pauserec') && i===230){clearInterval(sim);sim=null;}
+    i++;
+  },55);
+}
+
+/* ---------- simulated riding, search and places (so it works on a laptop) ---------- */
+let src='demo', here={lat:WAY[0][0],lng:WAY[0][1]}, place=null, placeMk=null, busy=false, results=[];
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function roadPath(a,b){
+  let c=[[a.lat,a.lng],[b.lat,b.lng]];
+  try{
+    const r=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(7000)})).json();
+    if(r.code==='Ok') c=[[a.lat,a.lng],...r.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),[b.lat,b.lng]];
+  }catch(e){ snack('No route found, riding straight there'); }
+  let L=0; for(let i=1;i<c.length;i++) L+=hav({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
+  return densify(c,Math.max(12,L/450));
+}
+function play(seq,doneCb){
+  if(sim){clearInterval(sim);sim=null;}
+  let i=0; sim=setInterval(()=>{ if(i>=seq.length){clearInterval(sim);sim=null; if(doneCb) doneCb(); return;} onPos(seq[i++]); },55);
+}
+async function rideTo(t){
+  if(busy) return; busy=true; snack('Finding the road…');
+  const seq=await roadPath(pts.length?pts[pts.length-1]:here,t); busy=false; $('snack').classList.add('hide');
+  if(mode==='recording') play(seq);
+}
+async function detour(t){
+  if(busy) return; busy=true; snack('Taking a wrong turn towards where you tapped…');
+  const j=Math.min(progress+40,back.length-1);
+  const a=await roadPath(here,t), b=await roadPath(t,back[j]); busy=false;
+  if(sim){clearInterval(sim);sim=null;}
+  if(mode==='nav') play([...a,...b,...back.slice(j).map(p=>({...p,acc:8}))],()=>finish());
+}
+function closeOverlays(){ ['trackSheet','searchView','addPanel','lmPanel'].forEach(id=>$(id).classList.add('hide')); }
+function openSearch(q,ph){ $('tip').classList.add('hide'); $('searchView').classList.remove('hide'); $('sInput').placeholder=ph||'Search here'; $('sInput').value=q||''; $('sInput').focus(); $('sRes').innerHTML=''; if(q) doSearch(q); }
+let sT=null;
+const PRESET={'khadakwasla dam':[18.4413,73.7700,'Khadakwasla, Pune, Maharashtra'],'sinhagad fort':[18.3663,73.7559,'Sinhagad Ghat Road, Pune, Maharashtra'],'panshet dam':[18.3800,73.6100,'Panshet, Pune, Maharashtra']};
+async function geocode(q){
+  const c=map.getCenter(), d=.6;
+  try{ // OpenStreetMap Nominatim, biased to the area on screen
+    const r=await (await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=7&viewbox=${c.lng-d},${c.lat+d},${c.lng+d},${c.lat-d}`,{signal:AbortSignal.timeout(6000)})).json();
+    if(r.length) return r.map(x=>{const a=x.address||{};return {properties:{name:x.name||x.display_name.split(',')[0],street:a.road,district:a.village||a.suburb||a.town,city:a.city||a.county||a.state_district,state:a.state},geometry:{coordinates:[+x.lon,+x.lat]}};});
+  }catch(e){}
+  try{ // Photon as a backup
+    const r=await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lat=${c.lat}&lon=${c.lng}`,{signal:AbortSignal.timeout(6000)})).json();
+    if((r.features||[]).length) return r.features;
+  }catch(e){}
+  const p=PRESET[q.trim().toLowerCase()];
+  if(p) return [{properties:{name:q.trim(),street:p[2]},geometry:{coordinates:[p[1],p[0]]}}];
+  throw new Error('offline');
+}
+let sSeq=0;
+async function doSearch(q){
+  if(!q.trim()){ $('sRes').innerHTML=''; return; }
+  const my=++sSeq;
+  $('sRes').innerHTML='<li style="color:#5f6368">Searching…</li>';
+  try{
+    results=await geocode(q); if(my!==sSeq) return;
+    $('sRes').innerHTML=results.map((f,i)=>{const p=f.properties, g={lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]};
+      const sub=[p.street,p.district,p.city,p.county,p.state].filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).slice(0,3).join(', ');
+      return `<li data-i="${i}"><span class="ic"><span class="ms fill">location_on</span></span><span style="flex:1"><b>${esc(p.name||q)}</b><small>${esc(sub)}</small></span><small>${fmtKm(hav(here,g))}</small></li>`;}).join('')||'<li>No results. Try another name, or tap the map to drop a pin.</li>';
+    $('sRes').querySelectorAll('li[data-i]').forEach(li=>li.onclick=()=>selectPlace(results[+li.dataset.i]));
+  }catch(e){ if(my===sSeq) $('sRes').innerHTML='<li>No results right now. Close search and tap the map to drop a pin instead.</li>'; }
+}
+function selectPlace(f){
+  const p=f.properties; place={lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name:p.name||'Dropped pin'};
+  $('searchView').classList.add('hide');
+  if(placeMk) placeMk.remove();
+  placeMk=new maplibregl.Marker({element:el('<svg width="34" height="46" viewBox="0 0 24 32"><path fill="#ea4335" stroke="#b31412" stroke-width=".8" d="M12 1C6.5 1 2 5.4 2 11c0 7.5 10 20 10 20s10-12.5 10-20C22 5.4 17.5 1 12 1z"/><circle cx="12" cy="11" r="3.8" fill="#b31412"/></svg>'),anchor:'bottom'}).setLngLat(ll(place)).addTo(map);
+  $('pName').textContent=place.name; $('pBar').textContent=place.name;
+  $('pAddr').textContent=p.name==='Dropped pin'?`${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`:[p.street,p.district,p.city,p.state].filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).join(', ');
+  $('pDist').textContent=fmtKm(hav(here,place))+' from you (the blue dot)';
+  show('vPlace');
+  const b=new maplibregl.LngLatBounds(); b.extend(ll(here)); b.extend(ll(place));
+  map.setPadding({top:0,bottom:0,left:0,right:0});
+  map.fitBounds(b,{padding:{top:120,bottom:330,left:60,right:60},maxZoom:15.5,pitch:0,bearing:0,duration:900});
+}
+function placeBack(){ if(placeMk){placeMk.remove();placeMk=null;} show('vExplore'); }
+
+$('chipTrack').onclick=()=>{ $('tip').classList.add('hide'); closeOverlays(); $('trackSheet').classList.remove('hide'); };
+$('tsX').onclick=()=>$('trackSheet').classList.add('hide');
+$('tsGps').onclick=()=>start('gps');
+$('tsSim').onclick=()=>start('sim');
+$('tsDemo').onclick=()=>start('demo');
+$('btnDemo').onclick=()=>start('demo');
+$('searchBar').onclick=e=>{ if(!e.target.closest('.ava')) openSearch(''); };
+$('fabDir').onclick=()=>openSearch('','Where to?');
+document.querySelectorAll('.chip[data-q]').forEach(c=>c.onclick=()=>openSearch(c.dataset.q));
+document.querySelectorAll('#sSub .sg').forEach(b=>b.onclick=()=>{ $('sInput').value=b.dataset.q; doSearch(b.dataset.q); });
+let lastQ='';
+const qSearch=()=>{ const v=$('sInput').value; if(v===lastQ) return; lastQ=v; clearTimeout(sT); sT=setTimeout(()=>doSearch(v),700); };
+['input','keyup','change'].forEach(ev=>$('sInput').addEventListener(ev,qSearch));
+$('sInput').onkeydown=e=>{ if(e.key==='Enter'){ clearTimeout(sT); lastQ=$('sInput').value; doSearch(lastQ); } };
+$('sBack').onclick=()=>$('searchView').classList.add('hide');
+$('sClear').onclick=()=>{ $('sInput').value=''; $('sRes').innerHTML=''; $('sInput').focus(); };
+$('pBack').onclick=()=>{ placeBack(); openSearch($('pBar').textContent); };
+$('pClose').onclick=placeBack; $('pX').onclick=placeBack;
+$('pTrack').onclick=()=>start('sim',place);
+$('pDir').onclick=()=>snack('Normal directions work as today. This concept adds Track me there');
+document.querySelectorAll('.nf').forEach(b=>b.addEventListener('click',()=>snack("This button isn't part of the Take Me Back concept")));
+const hook=setInterval(()=>{ if(!ready) return; clearInterval(hook);
+  setMe(here,null,false);
+  map.on('click',e=>{ const t={lat:e.lngLat.lat,lng:e.lngLat.lng};
+    if(mode==='explore' && $('trackSheet').classList.contains('hide') && $('vExplore') && !$('vExplore').classList.contains('hide')){ $('tip').classList.add('hide'); selectPlace({properties:{name:'Dropped pin'},geometry:{coordinates:[t.lng,t.lat]}}); }
+    else if(mode==='recording' && src==='sim') rideTo(t);
+    else if(mode==='nav' && src!=='gps') detour(t); });
+},200);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeOverlays(); });
+show('vExplore');
+$('tipX').onclick=()=>$('tip').classList.add('hide');
+$('btnNote').onclick=()=>{$('lmInput').value='';$('addPanel').classList.remove('hide');};
+document.querySelectorAll('#addPanel .sg').forEach(b=>b.onclick=()=>{ $('lmInput').value=b.textContent; $('lmInput').focus(); });
+$('lmInput').onkeydown=e=>{ if(e.key==='Enter') $('lmSave').click(); };
+$('lmSave').onclick=()=>{addNoteAt($('lmInput').value.trim());$('addPanel').classList.add('hide');};
+$('lmCancel').onclick=()=>$('addPanel').classList.add('hide');
+$('btnArrive').onclick=arrive;
+$('btnBack').onclick=takeBack;
+$('btnSave').onclick=()=>save($('btnSave'));
+$('btnSave2').onclick=()=>save($('btnSave2'));
+$('btnHome').onclick=end; $('btnExit').onclick=end; $('btnEnd').onclick=end; $('btnDone').onclick=end;
+$('btnLm').onclick=()=>$('lmPanel').classList.toggle('hide');
+$('btnLm2').onclick=()=>{$('notesRet').innerHTML=lmList();$('lmPanel').classList.remove('hide');};
+$('lmClose').onclick=()=>$('lmPanel').classList.add('hide');
+$('recenter').onclick=()=>{follow=true;$('recenter').classList.add('hide');};
+$('myloc').onclick=()=>{ map.setPadding({top:0,bottom:0,left:0,right:0}); map.easeTo({center:ll(here),zoom:16,pitch:0,bearing:0}); };
+</script>
+</body>
+</html>

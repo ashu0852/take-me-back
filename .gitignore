@@ -1,0 +1,10 @@
+.venv/
+ref/
+shots/old/
+app/index-v*-old.html
+app/index-v*-backup.html
+old-prd-v1.html
+build_prd_v2.py
+prd.html
+.DS_Store
+~$*
