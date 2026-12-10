@@ -125,10 +125,13 @@ for blk in DOC:
     elif k == "h1": d_heading(1, blk[1])
     elif k == "h2": d_heading(2, blk[1])
     elif k == "p": rich(doc.add_paragraph(), blk[1])
-    elif k == "bullets":
-        for it in blk[1]: rich(doc.add_paragraph(style="List Bullet"), it)
-    elif k == "numbered":
-        for it in blk[1]: rich(doc.add_paragraph(style="List Number"), it)
+    elif k in ("bullets", "numbered"):
+        for n, it in enumerate(blk[1], 1):
+            q = doc.add_paragraph(); pf = q.paragraph_format
+            pf.left_indent = Inches(0.32); pf.first_line_indent = Inches(-0.27); pf.space_after = Pt(3)
+            pf.tab_stops.add_tab_stop(Inches(0.32))
+            q.add_run(f"{n}.\t"); rich(q, it)
+        spacer(4)
     elif k == "table": d_table(*blk[1:])
     elif k == "figure": d_figure(*blk[1:])
     elif k == "pair":
@@ -171,7 +174,7 @@ for blk in DOC:
     elif k == "h1": H.append(f"<h2>{html.escape(blk[1])}</h2>")
     elif k == "h2": H.append(f"<h3>{html.escape(blk[1])}</h3>")
     elif k == "p": H.append(f"<p>{h_parts(blk[1])}</p>")
-    elif k == "bullets": H.append("<ul>" + "".join(f"<li>{h_parts(x)}</li>" for x in blk[1]) + "</ul>")
+    elif k == "bullets": H.append("<ol>" + "".join(f"<li>{h_parts(x)}</li>" for x in blk[1]) + "</ol>")
     elif k == "numbered": H.append("<ol>" + "".join(f"<li>{h_parts(x)}</li>" for x in blk[1]) + "</ol>")
     elif k == "table":
         hd, rows, w = blk[1:]; tot = sum(w)
@@ -213,5 +216,5 @@ figcaption{font-size:9pt;color:#5f6368;margin-top:4px}
 .yes{background:#e6f4ea}.no{background:#fce8e6}.two ul{margin:6px 0 0;padding-left:18px}
 ul,ol{margin:4px 0 12px;padding-left:22px} li{margin:3px 0}
 """
-open(os.path.join(D, "prd.html"), "w").write(f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>Take Me Back · PRD</title><style>{CSS}</style></head><body>{"".join(H)}</body></html>')
+open(os.path.join(D, "prd.html"), "w").write(f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>Take Me Back - PRD</title><style>{CSS}</style></head><body>{"".join(H)}</body></html>')
 print("built")
