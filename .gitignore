@@ -8,3 +8,4 @@ build_prd_v2.py
 prd.html
 .DS_Store
 ~$*
+__pycache__/
